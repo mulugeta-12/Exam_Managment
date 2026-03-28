@@ -1,0 +1,430 @@
+{% extends 'base.html' %}
+
+{% block title %}Exam Analytics - {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">
+            <i class="bi bi-graph-up text-primary"></i> Exam Analytics
+        </h1>
+        <p class="text-muted mb-0">{{ exam.title }} - {{ exam.course.course_code }}</p>
+    </div>
+    <div>
+        <a href="{% url 'course_detail' exam.course.id %}" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Back to Course
+        </a>
+        <a href="{% url 'teacher_course_results' exam.course.id %}" class="btn btn-outline-primary">
+            <i class="bi bi-bar-chart"></i> Course Results
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Statistics Overview -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-clipboard-data"></i> Exam Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-people display-4 text-primary mb-2"></i>
+                                <h3 class="card-title">{{ total_attempts }}</h3>
+                                <p class="card-text mb-0">Total Attempts</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-check-circle display-4 text-success mb-2"></i>
+                                <h3 class="card-title">{{ completed_attempts }}</h3>
+                                <p class="card-text mb-0">Completed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-percent display-4 text-warning mb-2"></i>
+                                <h3 class="card-title">{{ average_score }}%</h3>
+                                <p class="card-text mb-0">Average Score</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <i class="bi bi-clock display-4 text-info mb-2"></i>
+                                <h3 class="card-title">{{ exam.duration_minutes }}</h3>
+                                <p class="card-text mb-0">Duration (mins)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Score Distribution -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Score Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="scoreDistributionChart" height="150"></canvas>
+            </div>
+        </div>
+
+        <!-- Question Performance -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-question-circle"></i> Question Performance</h5>
+            </div>
+            <div class="card-body">
+                {% if question_stats %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Question</th>
+                                <th>Type</th>
+                                <th>Points</th>
+                                <th>Attempts</th>
+                                <th>Correct</th>
+                                <th>Accuracy</th>
+                                <th>Difficulty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in question_stats %}
+                            <tr>
+                                <td>
+                                    <strong>Q{{ forloop.counter }}</strong><br>
+                                    <small class="text-muted">{{ stat.question.question_text|truncatechars:50 }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        {{ stat.question.get_question_type_display }}
+                                    </span>
+                                </td>
+                                <td>{{ stat.question.points }}</td>
+                                <td>{{ stat.total_answers }}</td>
+                                <td>{{ stat.correct_answers }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                            <div class="progress-bar {% if stat.accuracy >= 70 %}bg-success{% elif stat.accuracy >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                 style="width: {{ stat.accuracy }}%"></div>
+                                        </div>
+                                        <span>{{ stat.accuracy }}%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if stat.accuracy >= 80 %}
+                                        <span class="badge bg-success">Easy</span>
+                                    {% elif stat.accuracy >= 60 %}
+                                        <span class="badge bg-warning">Medium</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Hard</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-question-circle display-4 text-muted mb-3"></i>
+                    <p class="text-muted">No question data available yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Student Performance -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-person-badge"></i> Student Performance</h5>
+            </div>
+            <div class="card-body">
+                {% if student_performance %}
+                <div class="list-group list-group-flush">
+                    {% for performance in student_performance|slice:":5" %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ performance.student.user.username }}</h6>
+                                <small class="text-muted">ID: {{ performance.student.student_id }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge {% if performance.score >= 80 %}bg-success{% elif performance.score >= 60 %}bg-warning{% else %}bg-danger{% endif %}">
+                                    {{ performance.score|floatformat:1 }}%
+                                </span>
+                                <div>
+                                    <small class="text-muted">{{ performance.grade }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if student_performance|length > 5 %}
+                <div class="text-center mt-3">
+                    <a href="#" class="btn btn-sm btn-outline-success">
+                        View All {{ student_performance|length }} Students
+                    </a>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-people display-4 text-muted mb-3"></i>
+                    <p class="text-muted">No student data available yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Exam Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Exam Details</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Course</span>
+                        <span>{{ exam.course.course_code }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Scheduled</span>
+                        <span>{{ exam.scheduled_date|date:"M d, Y H:i" }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Duration</span>
+                        <span>{{ exam.duration_minutes }} minutes</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Questions</span>
+                        <span>{{ exam.questions.count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>Created By</span>
+                        <span>{{ exam.created_by.user.username }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" id="exportReportBtn">
+                        <i class="bi bi-download"></i> Export Report
+                    </button>
+                    <a href="#" class="btn btn-outline-success">
+                        <i class="bi bi-envelope"></i> Email Results
+                    </a>
+                    <a href="{% url 'add_questions' exam.id %}" class="btn btn-outline-warning">
+                        <i class="bi bi-plus-circle"></i> Edit Questions
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Statistics -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-calculator"></i> Detailed Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Score Ranges</h6>
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>90-100% (A)</span>
+                                <span class="badge bg-success">0 students</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>80-89% (B)</span>
+                                <span class="badge bg-primary">0 students</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>70-79% (C)</span>
+                                <span class="badge bg-warning">0 students</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>60-69% (D)</span>
+                                <span class="badge bg-info">0 students</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Below 60% (F)</span>
+                                <span class="badge bg-danger">0 students</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Time Analysis</h6>
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Average Completion Time</span>
+                                <span>-- minutes</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Fastest Completion</span>
+                                <span>-- minutes</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Slowest Completion</span>
+                                <span>-- minutes</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Timeouts</span>
+                                <span class="badge bg-warning">0</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    // Initialize score distribution chart
+    const ctx = document.getElementById('scoreDistributionChart').getContext('2d');
+    const scoreDistributionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['0-20%', '21-40%', '41-60%', '61-80%', '81-100%'],
+            datasets: [{
+                label: 'Number of Students',
+                data: [0, 0, 0, 0, 0], // You would populate this from your data
+                backgroundColor: [
+                    '#dc3545',
+                    '#fd7e14',
+                    '#ffc107',
+                    '#20c997',
+                    '#198754'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    // Export report functionality
+    $('#exportReportBtn').click(function() {
+        const btn = $(this);
+        const originalText = btn.html();
+        
+        btn.html('<span class="spinner-border spinner-border-sm"></span> Exporting...');
+        btn.prop('disabled', true);
+        
+        // Simulate export process
+        setTimeout(() => {
+            btn.html(originalText);
+            btn.prop('disabled', false);
+            
+            // Create a simple CSV export
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Exam Analytics Report\n";
+            csvContent += `Exam: ${"{{ exam.title }}"}\n`;
+            csvContent += `Course: ${"{{ exam.course.course_code }}"}\n`;
+            csvContent += `Date: ${new Date().toLocaleDateString()}\n\n`;
+            csvContent += "Metric,Value\n";
+            csvContent += `Total Attempts,${"{{ total_attempts }}"}\n`;
+            csvContent += `Completed Attempts,${"{{ completed_attempts }}"}\n`;
+            csvContent += `Average Score,${"{{ average_score }}"}\n`;
+            
+            // Create download link
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `exam_analytics_${"{{ exam.id }}"}_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Show success message
+            showNotification('Report exported successfully!', 'success');
+        }, 1000);
+    });
+
+    // Notification function
+    function showNotification(message, type = 'info') {
+        const alert = $(`
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert" 
+                 style="position: fixed; top: 20px; right: 20px; z-index: 9999;">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `);
+        
+        $('body').append(alert);
+        
+        setTimeout(() => {
+            alert.alert('close');
+        }, 3000);
+    }
+
+    // Update statistics from actual data
+    // This would typically come from an AJAX call
+    function updateStatistics() {
+        // Example: Update score distribution
+        // You would make an AJAX call here to get real data
+        /*
+        $.ajax({
+            url: '/api/exam/{{ exam.id }}/score-distribution/',
+            method: 'GET',
+            success: function(data) {
+                scoreDistributionChart.data.datasets[0].data = data.distribution;
+                scoreDistributionChart.update();
+            }
+        });
+        */
+    }
+
+    // Initial update
+    updateStatistics();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(updateStatistics, 30000);
+});
+</script>
+{% endblock %}

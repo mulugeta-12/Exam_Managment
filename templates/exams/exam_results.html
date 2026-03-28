@@ -1,0 +1,239 @@
+{% extends 'base.html' %} {% block title %}Exam Results - Exam Management System{% endblock %} {% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'student_dashboard' %}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'course_list' %}">Courses</a></li>
+                <li class="breadcrumb-item active">Exam Results</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow-sm">
+            <div class="card-header bg-{% if attempt.score >= 70 %}success{% elif attempt.score >= 50 %}warning{% else %}danger{% endif %} text-white">
+                <h4 class="mb-0 text-center">
+                    <i class="fas fa-chart-bar"></i> Exam Results
+                </h4>
+            </div>
+            <div class="card-body">
+                <!-- Score Summary -->
+                <div class="row text-center mb-5">
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h2 class="display-4 
+                                    {% if attempt.score >= 70 %}text-success
+                                    {% elif attempt.score >= 50 %}text-warning
+                                    {% else %}text-danger{% endif %}">
+                                    {{ attempt.score|floatformat:1 }}%
+                                </h2>
+                                <p class="mb-0">Final Score</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h2 class="display-4 text-primary">{{ attempt.exam.questions.count }}</h2>
+                                <p class="mb-0">Total Questions</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h2 class="display-4 text-info">
+                                    {{ attempt.answers.count }}
+                                </h2>
+                                <p class="mb-0">Questions Answered</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Message -->
+                <div class="alert 
+                    {% if attempt.score >= 70 %}alert-success
+                    {% elif attempt.score >= 50 %}alert-warning
+                    {% else %}alert-danger{% endif %} text-center">
+                    <h5>
+                        {% if attempt.score >= 70 %}
+                        <i class="fas fa-trophy"></i> Excellent Work! {% elif attempt.score >= 50 %}
+                        <i class="fas fa-check-circle"></i> Good Attempt! {% else %}
+                        <i class="fas fa-redo-alt"></i> Keep Practicing! {% endif %}
+                    </h5>
+                    <p class="mb-0">
+                        {% if attempt.score >= 70 %} You have demonstrated excellent understanding of the material. {% elif attempt.score >= 50 %} You have a good grasp of the concepts but there's room for improvement. {% else %} Review the material and try again. You can do
+                        better! {% endif %}
+                    </p>
+                </div>
+
+                <!-- Exam Details -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Exam Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Exam:</strong> {{ attempt.exam.title }}</p>
+                                <p><strong>Course:</strong> {{ attempt.exam.course.course_name }}</p>
+                                <p><strong>Date Taken:</strong> {{ attempt.start_time|date:"M d, Y H:i" }}</p>
+                                <p><strong>Duration:</strong> {{ attempt.exam.duration_minutes }} minutes</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-user-graduate"></i> Student Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Name:</strong> {{ attempt.student.user.username }}</p>
+                                <p><strong>Student ID:</strong> {{ attempt.student.student_id }}</p>
+                                <p><strong>Time Taken:</strong> {% if attempt.end_time %} {{ attempt.end_time|timesince:attempt.start_time }} {% else %} Not completed {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+         <!-- Question Review -->
+<div class="card">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="fas fa-list-ol"></i> Question Review</h5>
+    </div>
+    <div class="card-body">
+        {% for answer in attempt.answers.all %}
+        {% with is_correct=answer.selected_choice.is_correct|default:False %}
+        <div class="card mb-3 {% if is_correct %}border-success{% else %}border-danger{% endif %}">
+            <div class="card-header bg-{% if is_correct %}success{% else %}danger{% endif %} text-white">
+                <h6 class="mb-0">
+                    Question {{ forloop.counter }}
+                    <span class="badge bg-{% if is_correct %}success{% else %}danger{% endif %} float-end">
+                        {% if is_correct %}
+                            <i class="fas fa-check"></i> Correct
+                        {% else %}
+                            <i class="fas fa-times"></i> Incorrect
+                        {% endif %}
+                    </span>
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="card-text"><strong>Question:</strong> {{ answer.question.question_text }}</p>
+
+                {% if answer.question.question_type == 'multiple_choice' %}
+                <p><strong>Your Answer:</strong>
+                    <span class="{% if is_correct %}text-success{% else %}text-danger{% endif %}">
+                        {{ answer.selected_choice.choice_text|default:"No answer selected" }}
+                    </span>
+                </p>
+
+                <p><strong>Correct Answer:</strong>
+                    <span class="text-success">
+                        {% for choice in answer.question.choices.all %}
+                            {% if choice.is_correct %}
+                                {{ choice.choice_text }}
+                                {% if not forloop.last %}, {% endif %}
+                            {% endif %}
+                        {% empty %}
+                            No correct answer defined
+                        {% endfor %}
+                    </span>
+                </p>
+                
+                {% elif answer.question.question_type == 'true_false' %}
+                <p><strong>Your Answer:</strong>
+                    <span class="{% if is_correct %}text-success{% else %}text-danger{% endif %}">
+                        {{ answer.selected_choice.choice_text|default:"No answer selected" }}
+                    </span>
+                </p>
+                
+                <!-- FIX: Always show correct answer for True/False -->
+                <p><strong>Correct Answer:</strong>
+                    <span class="text-success">
+                        {% if answer.question.correct_true_false %}
+                            True
+                        {% elif answer.question.correct_true_false == False %}
+                            False
+                        {% else %}
+                            Not set
+                        {% endif %}
+                    </span>
+                </p>
+                {% endif %}
+
+                <p class="mb-0">
+                    <strong>Points:</strong> 
+                    {% if is_correct %} 
+                        +{{ answer.question.points }} 
+                    {% else %} 
+                        0 
+                    {% endif %} 
+                    / {{ answer.question.points }}
+                </p>
+            </div>
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div class="text-center py-4">
+            <i class="fas fa-exclamation-circle fa-2x text-muted mb-3"></i>
+            <p class="text-muted">No answers recorded for this attempt.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+                <!-- Action Buttons -->
+                <div class="text-center mt-4">
+                    <a href="{% url 'student_dashboard' %}" class="btn btn-primary me-2">
+                        <i class="fas fa-tachometer-alt"></i> Back to Dashboard
+                    </a>
+                    <a href="{% url 'course_detail' attempt.exam.course.id %}" class="btn btn-outline-primary me-2">
+                        <i class="fas fa-book"></i> Course Details
+                    </a>
+                    {% if user.user_type == 'student' %}
+                    <a href="{% url 'take_exam' attempt.exam.id %}" class="btn btn-success">
+                        <i class="fas fa-redo-alt"></i> Retake Exam
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add printing functionality
+        const printBtn = document.createElement('button');
+        printBtn.className = 'btn btn-outline-secondary mt-3';
+        printBtn.innerHTML = '<i class="fas fa-print"></i> Print Results';
+        printBtn.onclick = function() {
+            window.print();
+        };
+        document.querySelector('.text-center').appendChild(printBtn);
+    });
+</script>
+
+<style>
+    @media print {
+        .navbar,
+        .breadcrumb,
+        .btn {
+            display: none !important;
+        }
+        .card {
+            border: 1px solid #000 !important;
+            box-shadow: none !important;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}My Exams{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">
+                <i class="fas fa-file-alt text-primary"></i> My Exams
+            </h1>
+            <p class="text-muted mb-0">View and take your scheduled exams</p>
+        </div>
+        <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Debug Info - Will show in Django console -->
+    <div class="alert alert-info d-none">
+        <p>Template loaded successfully</p>
+        <p>Available Exams: {{ available_exams|length }}</p>
+        <p>Upcoming Exams: {{ upcoming_exams.count }}</p>
+    </div>
+
+    <!-- Available Exams -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-play-circle"></i> Available Exams
+                <span class="badge bg-light text-dark float-end">{{ available_exams|length }}</span>
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if available_exams %}
+            <div class="row">
+                {% for exam in available_exams %}
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-success">
+                        <div class="card-header bg-success text-white py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">{{ exam.title }}</h6>
+                                <span class="badge bg-light text-dark">
+                                    {{ exam.questions.count }} Q
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    <i class="fas fa-book"></i> <strong>Course:</strong> {{ exam.course.course_code }}<br>
+                                    <i class="fas fa-clock"></i> <strong>Duration:</strong> {{ exam.duration_minutes }} minutes<br>
+                                    <i class="fas fa-question-circle"></i> <strong>Questions:</strong> {{ exam.questions.count }}<br>
+                                    <i class="fas fa-calendar"></i> <strong>Scheduled:</strong> {{ exam.scheduled_date|date:"M d, Y H:i" }}
+                                </small>
+                            </p>
+                            
+                            {% if exam.description %}
+                            <div class="mt-2">
+                                <small><strong>Description:</strong> {{ exam.description|truncatechars:100 }}</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer bg-light">
+                            <!-- Check if student has an attempt -->
+                            {% with attempt=exam.examattempt_set.filter.student=request.user.student.first %}
+                            {% if attempt %}
+                                {% if attempt.end_time %}
+                                <a href="{% url 'exam_results' attempt.id %}" class="btn btn-info btn-sm w-100">
+                                    <i class="fas fa-chart-bar"></i> View Results
+                                </a>
+                                {% else %}
+                                <a href="{% url 'take_exam' exam.id %}" class="btn btn-warning btn-sm w-100">
+                                    <i class="fas fa-play"></i> Continue Exam
+                                </a>
+                                {% endif %}
+                            {% else %}
+                            <div class="d-grid">
+                                <a href="{% url 'start_exam' exam.id %}" class="btn btn-success">
+                                    <i class="fas fa-play"></i> Start Exam
+                                </a>
+                            </div>
+                            {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                <h4>No Exams Available</h4>
+                <p class="text-muted mb-3">There are no exams available for you to take at this time.</p>
+                <div class="alert alert-info w-75 mx-auto">
+                    <small>
+                        <i class="fas fa-info-circle"></i>
+                        <strong>Possible reasons:</strong><br>
+                        1. No exams have been scheduled for your courses<br>
+                        2. Scheduled exams are in the future (check "Upcoming Exams")<br>
+                        3. Exams don't have questions added yet<br>
+                        4. Exams are not published by the instructor
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Upcoming Exams -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-clock"></i> Upcoming Exams
+                <span class="badge bg-light text-dark float-end">{{ upcoming_exams.count }}</span>
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if upcoming_exams %}
+            <div class="row">
+                {% for exam in upcoming_exams %}
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-info">
+                        <div class="card-header bg-info text-white py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">{{ exam.title }}</h6>
+                                <span class="badge bg-light text-dark">
+                                    {{ exam.questions.count }} Q
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    <i class="fas fa-book"></i> <strong>Course:</strong> {{ exam.course.course_code }}<br>
+                                    <i class="fas fa-clock"></i> <strong>Duration:</strong> {{ exam.duration_minutes }} minutes<br>
+                                    <i class="fas fa-question-circle"></i> <strong>Questions:</strong> {{ exam.questions.count }}<br>
+                                    <i class="fas fa-calendar"></i> <strong>Scheduled:</strong> {{ exam.scheduled_date|date:"M d, Y H:i" }}
+                                </small>
+                            </p>
+                            <div class="alert alert-warning mt-2 mb-0">
+                                <i class="fas fa-hourglass-half"></i>
+                                <strong>Starts in:</strong> {{ exam.scheduled_date|timeuntil }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                <h5>No Upcoming Exams</h5>
+                <p class="text-muted">You have no scheduled exams in the future.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .badge {
+        font-size: 0.75em;
+        font-weight: 600;
+    }
+</style>
+
+<script>
+// Add some interactivity
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Student exam page loaded');
+    console.log('Available exams: {{ available_exams|length }}');
+    console.log('Upcoming exams: {{ upcoming_exams.count }}');
+    
+    // Add click tracking for debugging
+    const examCards = document.querySelectorAll('.card');
+    examCards.forEach(card => {
+        card.addEventListener('click', function(e) {
+            if (e.target.tagName === 'A') return;
+            console.log('Exam card clicked');
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,196 @@
+{% extends 'base.html' %} 
+
+{% block title %}Take Exam - {{ exam.title }}{% endblock %} 
+
+{% block content %}
+<div class="row">
+  <!-- Exam Content -->
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="mb-0"><i class="bi bi-pencil"></i> {{ exam.title }}</h5>
+          <small class="opacity-75">{{ exam.course.course_code }} - {{ exam.course.course_name }}</small>
+        </div>
+        <div id="examTimer" class="text-white">
+          <i class="bi bi-clock"></i>
+          <span id="timeRemaining">--:--</span>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if exam.description %}
+        <div class="alert alert-info mb-4">
+          <i class="bi bi-info-circle"></i>
+          <strong>Instructions:</strong> {{ exam.description }}
+        </div>
+        {% endif %}
+
+        <!-- SIMPLIFIED FORM - Remove complex JavaScript -->
+        <form method="post" id="examForm" action="{% url 'take_exam' exam.id %}">
+          {% csrf_token %} 
+          
+          {% if form.errors %}
+          <div class="alert alert-danger">
+            <strong>Please correct the following errors:</strong>
+            <ul class="mb-0">
+              {% for field in form %} 
+                {% for error in field.errors %}
+                <li>{{ field.label }}: {{ error }}</li>
+                {% endfor %} 
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %} 
+          
+          {% for question in exam.questions.all %}
+          <div class="card mb-4 question-card" id="question_{{ question.id }}">
+            <div class="card-header bg-light">
+              <h6 class="mb-0">
+                Question {{ forloop.counter }}
+                <span class="badge bg-secondary float-end">{{ question.points }} points</span>
+              </h6>
+            </div>
+            <div class="card-body">
+              <p class="mb-3">{{ question.question_text }}</p>
+
+              {% if question.question_type == 'multiple_choice' %}
+              <div class="choices-container">
+                {% for choice in question.choices.all %}
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="radio" 
+                         name="question_{{ question.id }}" 
+                         value="{{ choice.id }}" 
+                         id="choice_{{ choice.id }}">
+                  <label class="form-check-label" for="choice_{{ choice.id }}">
+                    {{ choice.choice_text }}
+                  </label>
+                </div>
+                {% empty %}
+                <p class="text-muted">
+                  No choices available for this question.
+                </p>
+                {% endfor %}
+              </div>
+
+              {% elif question.question_type == 'true_false' %}
+              <div class="choices-container">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="true" id="true_{{ question.id }}" />
+                  <label class="form-check-label" for="true_{{ question.id }}">True</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="question_{{ question.id }}" value="false" id="false_{{ question.id }}" />
+                  <label class="form-check-label" for="false_{{ question.id }}">False</label>
+                </div>
+              </div>
+
+              {% elif question.question_type == 'short_answer' %}
+              <div class="short-answer-container">
+                <textarea class="form-control" name="question_{{ question.id }}" rows="3" placeholder="Type your answer here..."></textarea>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-center py-5">
+            <i class="bi bi-question-circle display-4 text-muted mb-3"></i>
+            <h4 class="text-muted">No Questions Available</h4>
+            <p class="text-muted">This exam doesn't have any questions yet.</p>
+          </div>
+          {% endfor %} 
+          
+          {% if exam.questions.count > 0 %}
+          <div class="sticky-bottom bg-white py-3 border-top">
+            <div class="d-flex justify-content-between align-items-center">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="confirmSubmit">
+                <label class="form-check-label" for="confirmSubmit">
+                  I confirm that I have reviewed all my answers
+                </label>
+              </div>
+              <div>
+                <!-- SIMPLE SUBMIT BUTTON - No JavaScript blocking -->
+                <button type="submit" class="btn btn-success" id="submitBtn">
+                  <i class="bi bi-check-circle"></i> Submit Exam
+                </button>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar: Navigation & Info -->
+  <div class="col-lg-3">
+    <!-- Exam Information -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h6 class="mb-0"><i class="bi bi-info-circle"></i> Exam Information</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Duration</span>
+            <span>{{ exam.duration_minutes }} minutes</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Questions</span>
+            <span>{{ exam.questions.count }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Started</span>
+            <span>{{ attempt.start_time|time }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Time Left</span>
+            <span id="timeLeftSidebar">--:--</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 
+
+{% block extra_js %}
+<!-- SIMPLE JAVASCRIPT - Only timer, no form blocking -->
+<script>
+$(document).ready(function() {
+    // Exam timer functionality
+    const durationMinutes = {{ exam.duration_minutes }};
+    const startTime = new Date('{{ attempt.start_time|date:"c" }}');
+    const endTime = new Date(startTime.getTime() + durationMinutes * 60000);
+
+    function updateTimer() {
+        const now = new Date();
+        let remaining = Math.max(0, Math.floor((endTime - now) / 1000));
+
+        if (remaining <= 0) {
+            // Time's up - auto-submit
+            clearInterval(timerInterval);
+            alert('Time is up! Submitting your exam...');
+            document.getElementById('examForm').submit();
+            return;
+        }
+
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+        const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+        $('#timeRemaining').text(timeString);
+        $('#timeLeftSidebar').text(timeString);
+    }
+
+    // Update timer every second
+    const timerInterval = setInterval(updateTimer, 1000);
+    updateTimer(); // Initial call
+    
+    // Enable submit button when confirmation is checked
+    $('#confirmSubmit').change(function() {
+        $('#submitBtn').prop('disabled', !$(this).is(':checked'));
+    });
+});
+</script>
+{% endblock %}

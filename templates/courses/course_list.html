@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block title %}Courses{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-journal-text text-primary"></i> Courses
+    </h1>
+    {% if user.user_type == 'teacher' %}
+    <span class="badge bg-primary">Teacher Mode</span>
+    {% elif user.user_type == 'student' %}
+    <span class="badge bg-success">Student Mode</span>
+    {% endif %}
+</div>
+
+<!-- Course Filter Tabs -->
+<ul class="nav nav-tabs mb-4" id="courseTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="available-tab" data-bs-toggle="tab" data-bs-target="#available" type="button">
+            Available Courses
+            <span class="badge bg-primary ms-1">{{ available_courses|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="enrolled-tab" data-bs-toggle="tab" data-bs-target="#enrolled" type="button">
+            My Courses
+            <span class="badge bg-success ms-1">{{ enrolled_courses|length }}</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="courseTabsContent">
+    <!-- Available Courses Tab -->
+    <div class="tab-pane fade show active" id="available" role="tabpanel">
+        {% if available_courses %}
+        <div class="row">
+            {% for course in available_courses %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 course-card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">{{ course.course_code }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ course.course_name }}</h6>
+                        <p class="card-text text-muted small">
+                            {{ course.description|truncatechars:100|default:"No description available" }}
+                        </p>
+                        
+                        <div class="mb-3">
+                            <h6 class="small text-muted mb-2">Teachers:</h6>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for teacher in course.teachers.all|slice:":3" %}
+                                <span class="badge bg-light text-dark border">
+                                    {{ teacher.user.username }}
+                                </span>
+                                {% endfor %}
+                                {% if course.teachers.count > 3 %}
+                                <span class="badge bg-secondary">+{{ course.teachers.count|add:"-3" }} more</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted small">
+                                <i class="bi bi-people"></i> {{ course.enrollments.count }} enrolled
+                            </span>
+                            <span class="text-muted small">
+                                <i class="bi bi-file-text"></i> {{ course.exam_set.count }} exams
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary">
+                                <i class="bi bi-eye"></i> View Details
+                            </a>
+                            {% if user.user_type == 'student' and course not in enrolled_courses %}
+                            <a href="{% url 'enroll_course' course.id %}" class="btn btn-success">
+                                <i class="bi bi-plus-circle"></i> Enroll Now
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-journal-x display-1 text-muted mb-3"></i>
+            <h4 class="text-muted">No available courses</h4>
+            <p class="text-muted">All courses are enrolled or no courses available.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Enrolled Courses Tab -->
+    <div class="tab-pane fade" id="enrolled" role="tabpanel">
+        {% if enrolled_courses %}
+        <div class="row">
+            {% for course in enrolled_courses %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 enrolled-course-card">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">{{ course.course_code }}</h5>
+                        <span class="badge bg-light text-success">Enrolled</span>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ course.course_name }}</h6>
+                        <p class="card-text text-muted small">
+                            {{ course.description|truncatechars:100|default:"No description available" }}
+                        </p>
+                        
+                        <div class="mb-3">
+                            <h6 class="small text-muted mb-2">Teachers:</h6>
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for teacher in course.teachers.all %}
+                                <span class="badge bg-light text-dark border">
+                                    {{ teacher.user.username }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <!-- Exam Statistics -->
+                        <div class="mb-3">
+                            <h6 class="small text-muted mb-2">Exam Status:</h6>
+                            <div class="progress" style="height: 8px;">
+                                {% with total_exams=course.exam_set.count %}
+                                {% if total_exams > 0 %}
+                                <div class="progress-bar bg-success" style="width: 50%"></div>
+                                <div class="progress-bar bg-warning" style="width: 25%"></div>
+                                <div class="progress-bar bg-info" style="width: 25%"></div>
+                                {% else %}
+                                <div class="progress-bar bg-secondary w-100"></div>
+                                {% endif %}
+                                {% endwith %}
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted mt-1">
+                                <span>Completed: 0</span>
+                                <span>Pending: {{ course.exam_set.count }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-primary">
+                                <i class="bi bi-eye"></i> View Course
+                            </a>
+                            {% if user.user_type == 'student' %}
+                            <div class="btn-group" role="group">
+                                <a href="#" class="btn btn-outline-success">
+                                    <i class="bi bi-calendar-check"></i> Exams
+                                </a>
+                                <a href="#" class="btn btn-outline-info">
+                                    <i class="bi bi-graph-up"></i> Progress
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-journal-x display-1 text-muted mb-3"></i>
+            <h4 class="text-muted">No enrolled courses</h4>
+            <p class="text-muted">Enroll in courses to see them here.</p>
+            <a href="#available" class="btn btn-primary" data-bs-toggle="tab">
+                <i class="bi bi-journal-plus"></i> Browse Available Courses
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Course Statistics -->
+<div class="row mt-5">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="bi bi-journal-text display-4 text-primary mb-2"></i>
+                <h3>{{ available_courses|length|add:enrolled_courses|length }}</h3>
+                <p class="text-muted mb-0">Total Courses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="bi bi-people display-4 text-success mb-2"></i>
+                <h3>{{ enrolled_courses|length }}</h3>
+                <p class="text-muted mb-0">Your Courses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <i class="bi bi-file-text display-4 text-warning mb-2"></i>
+                <h3>
+                    {% with total=0 %}
+                    {% for course in enrolled_courses %}
+                        {% with total=total|add:course.exam_set.count %}
+                        {% endwith %}
+                    {% endfor %}
+                    {{ total }}
+                    {% endwith %}
+                </h3>
+                <p class="text-muted mb-0">Total Exams</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Activate tab from URL hash
+    const hash = window.location.hash;
+    if (hash) {
+        const tabTrigger = document.querySelector(`[data-bs-target="${hash}"]`);
+        if (tabTrigger) {
+            new bootstrap.Tab(tabTrigger).show();
+        }
+    }
+    
+    // Update badge colors on hover
+    $('.course-card, .enrolled-course-card').hover(
+        function() {
+            $(this).addClass('shadow');
+        },
+        function() {
+            $(this).removeClass('shadow');
+        }
+    );
+});
+</script>
+
+<style>
+.course-card, .enrolled-course-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.course-card:hover, .enrolled-course-card:hover {
+    transform: translateY(-5px);
+}
+
+.enrolled-course-card {
+    border-left: 4px solid #198754;
+}
+</style>
+{% endblock %}

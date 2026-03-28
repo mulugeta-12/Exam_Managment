@@ -1,0 +1,98 @@
+{% extends 'base.html' %} {% block title %}Register - Exam Management System{% endblock %} {% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow">
+          <div class="card-header bg-success text-white text-center py-3">
+    <h4 class="mb-0">
+        <i class="fas fa-user-plus"></i> Register
+    </h4>
+</div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_username" class="form-label">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                <input type="text" name="username" class="form-control" value="{{ form.username.value|default:'' }}" maxlength="150" required id="id_username">
+                            </div>
+                            {% if form.username.errors %}
+                            <div class="text-danger small">{{ form.username.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="id_email" class="form-label">Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                <input type="email" name="email" class="form-control" value="{{ form.email.value|default:'' }}" required id="id_email">
+                            </div>
+                            {% if form.email.errors %}
+                            <div class="text-danger small">{{ form.email.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_user_type" class="form-label">I am a</label>
+                        <select name="user_type" class="form-select" required id="id_user_type">
+                            <option value="">Select your role</option>
+                            <option value="teacher" {% if form.user_type.value == 'teacher' %}selected{% endif %}>
+                                Teacher
+                            </option>
+                            <option value="student" {% if form.user_type.value == 'student' %}selected{% endif %}>
+                                Student
+                            </option>
+                        </select> {% if form.user_type.errors %}
+                        <div class="text-danger small">{{ form.user_type.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="id_password1" class="form-label">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                <input type="password" name="password1" class="form-control" required id="id_password1">
+                            </div>
+                            <!-- {% if form.password1.errors %}
+                            <div class="text-danger small">{{ form.password1.errors }}</div>
+                            {% endif %} {% if form.password1.help_text %}
+                            <div class="form-text">{{ form.password1.help_text }}</div>
+                            {% endif %} -->
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="id_password2" class="form-label">Confirm Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                <input type="password" name="password2" class="form-control" required id="id_password2">
+                            </div>
+                            {% if form.password2.errors %}
+                            <div class="text-danger small">{{ form.password2.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <button 
+    style="background-color: green" 
+    type="submit" 
+    class="btn btn-primary w-100 py-2"
+>
+    <i class="fas fa-user-plus"></i> Register
+</button>
+
+                </form>
+
+                <div class="text-center mt-3">
+                    <p class="mb-0">Already have an account?
+                        <a href="{% url 'login' %}" class="text-decoration-none">Login here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

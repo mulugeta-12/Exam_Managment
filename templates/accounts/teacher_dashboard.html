@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="fas fa-tachometer-alt text-primary"></i> Teacher Dashboard
+    </h1>
+    <span class="badge bg-primary">ID: {{ teacher.teacher_id }}</span>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-book display-4 mb-2"></i>
+                <h2 class="card-title">{{ courses.count }}</h2>
+                <p class="card-text mb-0">Courses</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-users display-4 mb-2"></i>
+                <h2 class="card-title">{{ total_students }}</h2>
+                <p class="card-text mb-0">Students</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-file-alt display-4 mb-2"></i>
+                <h2 class="card-title">{{ total_exams }}</h2>
+                <p class="card-text mb-0">Exams</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line display-4 mb-2"></i>
+                <h2 class="card-title">{{ recent_exams.count }}</h2>
+                <p class="card-text mb-0">Recent Exams</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Courses Section -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-book"></i> My Courses</h5>
+                <a href="{% url 'course_list' %}" class="btn btn-sm btn-outline-primary">
+                    View All <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <div class="card-body">
+                {% if courses %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Course Code</th>
+                                <th>Course Name</th>
+                                <th>Students</th>
+                                <th>Exams</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for course in courses %}
+                            <tr>
+                                <td><strong>{{ course.course_code }}</strong></td>
+                                <td>{{ course.course_name }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ course.enrollments.count }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning">{{ course.exam_set.count }}</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'course_detail' course.id %}" class="btn btn-outline-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'teacher_course_students' course.id %}" class="btn btn-outline-primary">
+                                            <i class="fas fa-users"></i>
+                                        </a>
+                                        <a href="{% url 'teacher_course_results' course.id %}" class="btn btn-outline-success">
+                                            <i class="fas fa-chart-bar"></i>
+                                        </a>
+                                        <a href="{% url 'create_exam' course.id %}" class="btn btn-outline-warning">
+                                            <i class="fas fa-plus"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-book display-4 text-muted mb-3"></i>
+                    <p class="text-muted">You are not teaching any courses yet.</p>
+                    <a href="{% url 'course_list' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Browse Courses
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Exams -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Recent Exams</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_exams %}
+                <div class="list-group">
+                    {% for exam in recent_exams %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ exam.title }}</h6>
+                            <small class="text-muted">{{ exam.created_at|date:"M d, Y" }}</small>
+                        </div>
+                        <p class="mb-1 text-muted">{{ exam.course.course_code }} - {{ exam.course.course_name }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small>Scheduled: {{ exam.scheduled_date|date:"M d, Y H:i" }}</small>
+                            <a href="{% url 'exam_analytics' exam.id %}" class="btn btn-sm btn-outline-info">
+                                Analytics <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-file-alt display-4 text-muted mb-3"></i>
+                    <p class="text-muted">No exams created yet.</p>
+                    {% if courses %}
+                    <a href="{% url 'create_exam' courses.first.id %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Create First Exam
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if courses %}
+                    <a href="{% url 'create_exam' courses.first.id %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Create New Exam
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'course_list' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-book"></i> Manage Courses
+                    </a>
+                    {% if courses %}
+                    <a href="{% url 'teacher_course_results' courses.first.id %}" class="btn btn-outline-success">
+                        <i class="fas fa-chart-bar"></i> View Results
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Course Statistics -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Course Statistics</h5>
+            </div>
+            <div class="card-body">
+                {% if courses %}
+                {% for course in courses|slice:":3" %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>{{ course.course_code }}</span>
+                        <span>{{ course.enrollments.count }} students</span>
+                    </div>
+                    <div class="progress" style="height: 10px">
+                        {% with students=course.enrollments.count %}
+                            {% if students > 20 %}
+                                <div class="progress-bar bg-success" style="width: {{ students }}%"></div>
+                            {% elif students > 10 %}
+                                <div class="progress-bar bg-warning" style="width: {{ students }}%"></div>
+                            {% else %}
+                                <div class="progress-bar bg-info" style="width: {{ students }}%"></div>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">No course data available</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Upcoming Exams -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar"></i> Upcoming Exams</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_exams %}
+                <div class="list-group list-group-flush">
+                    {% for exam in recent_exams|slice:":3" %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-calendar-check text-primary"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="mb-0">{{ exam.title|truncatechars:20 }}</h6>
+                                <small class="text-muted">{{ exam.scheduled_date|date:"M d, H:i" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No upcoming exams</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

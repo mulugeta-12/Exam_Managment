@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.course_code }} - {{ course.course_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0">
+            <i class="bi bi-journal-bookmark text-primary"></i> {{ course.course_code }}
+        </h1>
+        <p class="text-muted mb-0">{{ course.course_name }}</p>
+    </div>
+    <div>
+        {% if user.user_type == 'student' %}
+            {% if is_enrolled %}
+            <span class="badge bg-success me-2">
+                <i class="bi bi-check-circle"></i> Enrolled
+            </span>
+            {% else %}
+            <a href="{% url 'enroll_course' course.id %}" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Enroll Now
+            </a>
+            {% endif %}
+        {% endif %}
+        {% if user.user_type == 'teacher' and course in user.teacher.courses_teaching.all %}
+        <span class="badge bg-primary">
+            <i class="bi bi-person-check"></i> Teaching
+        </span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <!-- Course Description -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Course Description</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ course.description|default:"No description available."|linebreaks }}</p>
+            </div>
+        </div>
+
+        <!-- Exams Section -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-file-text"></i> Exams</h5>
+                {% if user.user_type == 'teacher' and course in user.teacher.courses_teaching.all %}
+                <a href="{% url 'create_exam' course.id %}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus-circle"></i> Create Exam
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if upcoming_exams %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Exam Title</th>
+                                <th>Scheduled Date</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in upcoming_exams %}
+                            <tr>
+                                <td>
+                                    <strong>{{ exam.title }}</strong>
+                                    {% if exam.description %}
+                                    <br><small class="text-muted">{{ exam.description|truncatechars:50 }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ exam.scheduled_date|date:"M d, Y H:i" }}</td>
+                                <td>{{ exam.duration_minutes }} mins</td>
+                                <td>
+                                    {% if exam.scheduled_date > now %}
+                                    <span class="badge bg-info">Upcoming</span>
+                                    {% else %}
+                                    <span class="badge bg-success">Available</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.user_type == 'teacher' %}
+                                    <a href="{% url 'add_questions' exam.id %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-plus-circle"></i> Questions
+                                    </a>
+                                    <a href="{% url 'exam_analytics' exam.id %}" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-graph-up"></i> Analytics
+                                    </a>
+                                    {% elif user.user_type == 'student' and is_enrolled %}
+                                    <a href="{% url 'take_exam' exam.id %}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-pencil"></i> Take Exam
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-file-earmark-text display-4 text-muted mb-3"></i>
+                    <h
+                                        <p class="text-muted">No exams available for this course.</p>
+                    {% if user.user_type == 'teacher' and course in user.teacher.courses_teaching.all %}
+                    <a href="{% url 'create_exam' course.id %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Create First Exam
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Course Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-card-checklist"></i> Course Information</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-journal-code text-primary"></i> Course Code</span>
+                        <strong>{{ course.course_code }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-calendar text-success"></i> Created</span>
+                        <span>{{ course.created_at|date:"M d, Y" }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-people text-warning"></i> Students Enrolled</span>
+                        <span class="badge bg-primary">{{ course.enrollments.count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-file-text text-info"></i> Total Exams</span>
+                        <span class="badge bg-warning">{{ course.exam_set.count }}</span>
+                    </li>
+                    {% if is_enrolled and user.user_type == 'student' %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-award text-danger"></i> Your Progress</span>
+                        <span class="badge bg-success">0%</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Teachers -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-person-badge"></i> Teachers</h5>
+            </div>
+            <div class="card-body">
+                {% if teachers %}
+                <div class="list-group list-group-flush">
+                    {% for teacher in teachers %}
+                    <div class="list-group-item">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-shrink-0">
+                                <i class="bi bi-person-circle display-6 text-primary"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-3">
+                                <h6 class="mb-0">{{ teacher.user.get_full_name|default:teacher.user.username }}</h6>
+                                <p class="mb-0 text-muted small">Teacher ID: {{ teacher.teacher_id }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No teachers assigned</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if user.user_type == 'student' %}
+                        {% if is_enrolled %}
+                            {% if upcoming_exams %}
+                            <a href="{% url 'take_exam' upcoming_exams.0.id %}" class="btn btn-primary">
+                                <i class="bi bi-pencil"></i> Take Next Exam
+                            </a>
+                            {% endif %}
+                            <a href="#" class="btn btn-outline-primary">
+                                <i class="bi bi-graph-up"></i> View My Progress
+                            </a>
+                        {% else %}
+                            <a href="{% url 'enroll_course' course.id %}" class="btn btn-success">
+                                <i class="bi bi-plus-circle"></i> Enroll in Course
+                            </a>
+                        {% endif %}
+                    {% elif user.user_type == 'teacher' %}
+                        {% if course in user.teacher.courses_teaching.all %}
+                        <a href="{% url 'create_exam' course.id %}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Create New Exam
+                        </a>
+                        <a href="{% url 'teacher_course_students' course.id %}" class="btn btn-outline-primary">
+                            <i class="bi bi-people"></i> View Students
+                        </a>
+                        <a href="{% url 'teacher_course_results' course.id %}" class="btn btn-outline-success">
+                            <i class="bi bi-graph-up"></i> View Results
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                    <a href="{% url 'course_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Courses
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Add confirmation for enrollment
+    $('.enroll-btn').click(function(e) {
+        if (!confirm('Are you sure you want to enroll in this course?')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

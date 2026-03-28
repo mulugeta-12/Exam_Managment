@@ -1,0 +1,109 @@
+{% extends 'base.html' %} {% load static %}{% block content %}
+<style>
+  body {
+    background-image: url("{% static 'images/m.jpg' %}");
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-attachment: fixed;
+    background-position: center;
+  }
+</style>
+<div class="row align-items-center min-vh-75">
+  <div class="col-lg-6">
+    <h1 class="display-4 fw-bold text-primary mb-4">
+      Welcome to Exam Management System
+    </h1>
+    <p style="color: rgb(13, 64, 13); font-weight: bold" class="lead mb-4">
+      A comprehensive platform designed to streamline the examination process
+      for educational institutions.
+    </p>
+
+    {% if not user.is_authenticated %}
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body text-center">
+            <i class="fas fa-chalkboard-teacher fa-3x text-success mb-3"></i>
+            <h5 class="card-title">For Teachers</h5>
+            <p class="card-text">
+              Create courses, schedule exams, and manage student performance.
+            </p>
+            <a href="{% url 'register' %}" class="btn btn-success"
+              >Register as Teacher</a
+            >
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 mb-3">
+        <div class="card h-100 border-0 shadow-sm">
+          <div class="card-body text-center">
+            <i class="fas fa-user-graduate fa-3x text-success mb-3"></i>
+            <h5 class="card-title">For Students</h5>
+            <p class="card-text">
+              Take exams, view scores, and manage your learning journey.
+            </p>
+            <a href="{% url 'register' %}" class="btn btn-success"
+              >Register as Student</a
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %} {% if user.user_type == 'teacher' %}
+    <a href="{% url 'teacher_dashboard' %}" class="btn btn-primary btn-lg">
+      <i class="fas fa-tachometer-alt"></i> Go to Teacher Dashboard
+    </a>
+    {% else %}
+    <a href="{% url 'student_dashboard' %}" class="btn btn-success btn-lg">
+      <i class="fas fa-tachometer-alt"></i> Go to Student Dashboard
+    </a>
+    {% endif %} {% endif %}
+  </div>
+
+  <div class="col-lg-6 text-center">
+    <img
+      style="height: 300px; width: 1000px; margin-top: 250px; margin-left: 60px"
+      src="{% static 'images/5895583032222092281_121.jpg' %}"
+      alt="Education"
+      class="img-fluid"
+    />
+  </div>
+</div>
+
+<div class="row mt-5">
+  <div class="col-12">
+    <h2 class="text-center mb-4">Features</h2>
+    <div class="row">
+      <div class="col-md-4 mb-4">
+        <div class="card text-center border-0 shadow-sm h-100">
+          <div class="card-body">
+            <i class="fas fa-edit fa-2x text-primary mb-3"></i>
+            <h5>Exam Creation</h5>
+            <p>
+              Teachers can create various types of questions and schedule exams.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4">
+        <div class="card text-center border-0 shadow-sm h-100">
+          <div class="card-body">
+            <i class="fas fa-clock fa-2x text-warning mb-3"></i>
+            <h5>Timed Exams</h5>
+            <p>Students can take timed exams with automatic submission.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 mb-4">
+        <div class="card text-center border-0 shadow-sm h-100">
+          <div class="card-body">
+            <i class="fas fa-chart-bar fa-2x text-success mb-3"></i>
+            <h5>Progress Tracking</h5>
+            <p>Track student performance and generate detailed reports.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

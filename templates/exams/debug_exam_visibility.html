@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Debug Exam Visibility{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Debug Exam Visibility</h1>
+    
+    <div class="card mt-3">
+        <div class="card-header">
+            <h5>Student: {{ debug_info.student.user.username }}</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>Current Time:</strong> {{ now }}</p>
+            
+            {% if debug_info.issues %}
+            <div class="alert alert-danger">
+                <h6>Issues Found:</h6>
+                <ul>
+                    {% for issue in debug_info.issues %}
+                    <li>{{ issue }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <h6>Enrolled Courses:</h6>
+            <ul>
+                {% for enrollment in debug_info.enrollments %}
+                <li>
+                    {{ enrollment.course.course_code }} - {{ enrollment.course.course_name }}
+                    ({{ enrollment.exams_count }} exams)
+                </li>
+                {% empty %}
+                <li class="text-danger">NO COURSES FOUND!</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    
+    <div class="card mt-3">
+        <div class="card-header">
+            <h5>Exams Analysis</h5>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Exam</th>
+                        <th>Course</th>
+                        <th>Published</th>
+                        <th>Scheduled</th>
+                        <th>Questions</th>
+                        <th>Available</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam_info in debug_info.exams %}
+                    <tr class="{% if exam_info.issue == 'Should be visible' %}table-success{% else %}table-warning{% endif %}">
+                        <td>{{ exam_info.exam.title }}</td>
+                        <td>{{ exam_info.exam.course.course_code }}</td>
+                        <td>
+                            {% if exam_info.is_published %}
+                            <span class="badge bg-success">YES</span>
+                            {% else %}
+                            <span class="badge bg-danger">NO</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ exam_info.scheduled_date }}</td>
+                        <td>{{ exam_info.questions_count }}</td>
+                        <td>
+                            {% if exam_info.is_available %}
+                            <span class="badge bg-success">YES</span>
+                            {% else %}
+                            <span class="badge bg-warning">NO (future)</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if exam_info.issue == 'Should be visible' %}
+                            <span class="badge bg-success">VISIBLE</span>
+                            {% else %}
+                            <span class="badge bg-warning">{{ exam_info.issue }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-danger">
+                            NO EXAMS FOUND FOR THIS STUDENT!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
